@@ -1,0 +1,12 @@
+[
+  {
+    "question": "Summarize revenue and returns by category.",
+    "sql": "SELECT \n    p.category,\n    SUM(st.units_sold * st.unit_price * (1 - st.discount_pct / 100)) AS total_revenue,\n    COUNT(r.return_id) AS total_returns\nFROM \n    sales_transactions st\nJOIN \n    products p ON st.product_id = p.product_id\nLEFT JOIN \n    returns r ON st.order_id = r.order_id\nGROUP BY \n    p.category",
+    "answer": "The revenue and returns by category are as follows:\n\n- **Beverages**: Generated revenue of $93,462.82 with 9 returns.\n- **Groceries**: Generated revenue of $116,329.80 with 5 returns.\n- **Personal Care**: Generated revenue of $27,825.49 with 14 returns.\n- **Household**: Generated revenue of $116,239.84 with 5 returns.\n- **Snacks**: Generated revenue of $52,939.77 with 13 returns.\n\nGroceries and Household categories have the highest revenue and the lowest number of returns, suggesting strong performance and customer satisfaction. Personal Care has the highest return count relative to its revenue and might warrant further investigation into product or customer issues."
+  },
+  {
+    "question": "What data did you use for this answer?",
+    "sql": "SELECT \n    st.order_id,\n    st.product_id,\n    st.customer_id,\n    st.store_id,\n    st.sales_channel,\n    st.units_sold,\n    st.unit_price,\n    st.discount_pct,\n    st.order_date,\n    p.category,\n    r.return_id,\n    r.return_date,\n    r.return_reason\nFROM \n    sales_transactions st\nJOIN \n    products p ON st.product_id = p.product_id\nLEFT JOIN \n    returns r ON st.order_id = r.order_id",
+    "answer": "The SQL query returned records from a dataset containing sales and returns transactions. The dataset includes details about orders such as `order_id`, `product_id`, `customer_id`, `store_id`, `sales_channel`, `units_sold`, `unit_price`, `discount_pct`, `order_date`, product `category`, and return details including `return_id`, `return_date`, and `return_reason`. These records span multiple product categories (e.g., Beverages, Groceries, Personal Care, Household, and Snacks) with a mix of completed and returned orders across different sales channels (e.g., In-store, Mobile App, Online, Partner). No external data or assumptions were used in this response beyond the provided rows."
+  }
+]

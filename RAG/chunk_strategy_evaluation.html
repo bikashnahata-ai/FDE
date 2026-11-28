@@ -1,0 +1,607 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Standalone comparison of small-overlap and large-no-overlap RAG chunking strategies.">
+  <title>RAG Chunk Strategy Evaluation</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #172b3a;
+      --muted: #587080;
+      --line: #d7e3e8;
+      --paper: #ffffff;
+      --canvas: #edf4f5;
+      --teal: #087e83;
+      --teal-light: #dff4ef;
+      --blue: #365f99;
+      --blue-light: #e8effb;
+      --gold: #8c5a00;
+      --gold-light: #fff3d4;
+      --shadow: 0 16px 38px rgba(27, 62, 79, .08);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      background:
+        radial-gradient(ellipse at 85% 0%, #d8efea 0, transparent 34rem),
+        var(--canvas);
+      color: var(--ink);
+      font: 16px/1.55 "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+    }
+
+    main {
+      width: min(1120px, calc(100% - 36px));
+      margin: 42px auto;
+    }
+
+    .hero {
+      padding: clamp(26px, 5vw, 52px);
+      border-radius: 24px;
+      color: #f7ffff;
+      background: linear-gradient(125deg, #123d53, #087e83);
+      box-shadow: var(--shadow);
+    }
+
+    .eyebrow {
+      margin: 0 0 10px;
+      color: #a9e8dc;
+      font-size: .78rem;
+      font-weight: 750;
+      letter-spacing: .14em;
+      text-transform: uppercase;
+    }
+
+    h1, h2, h3, p { margin-top: 0; }
+    h1 {
+      max-width: 760px;
+      margin-bottom: 12px;
+      font-size: clamp(2rem, 5vw, 3.4rem);
+      line-height: 1.08;
+      letter-spacing: -.035em;
+    }
+
+    .hero p {
+      max-width: 760px;
+      margin-bottom: 0;
+      color: #deeeee;
+      font-size: 1.05rem;
+    }
+
+    .hero-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 9px;
+      margin-top: 24px;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 6px 11px;
+      border: 1px solid rgba(255,255,255,.25);
+      border-radius: 999px;
+      background: rgba(255,255,255,.1);
+      color: #f4ffff;
+      font-size: .84rem;
+      font-weight: 650;
+    }
+
+    section {
+      margin-top: 24px;
+      padding: clamp(20px, 3vw, 30px);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      background: var(--paper);
+      box-shadow: var(--shadow);
+    }
+
+    h2 {
+      margin-bottom: 5px;
+      font-size: 1.35rem;
+      letter-spacing: -.02em;
+    }
+
+    .section-intro {
+      margin-bottom: 20px;
+      color: var(--muted);
+    }
+
+    .strategy-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .strategy-card {
+      padding: 20px;
+      border: 1px solid var(--line);
+      border-radius: 15px;
+      background: #fbfdfd;
+    }
+
+    .strategy-card.small { border-top: 4px solid var(--teal); }
+    .strategy-card.large { border-top: 4px solid var(--blue); }
+
+    .strategy-card h3 {
+      margin-bottom: 4px;
+      font-size: 1.08rem;
+    }
+
+    .strategy-card .setting {
+      margin-bottom: 17px;
+      color: var(--muted);
+      font-size: .9rem;
+    }
+
+    .big-number {
+      margin: 0;
+      font-size: 2rem;
+      font-weight: 800;
+      letter-spacing: -.04em;
+    }
+
+    .small .big-number { color: var(--teal); }
+    .large .big-number { color: var(--blue); }
+
+    .number-label {
+      margin-bottom: 15px;
+      color: var(--muted);
+      font-size: .82rem;
+    }
+
+    .mini-metrics {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .mini-metrics div {
+      padding-top: 10px;
+      border-top: 1px solid var(--line);
+    }
+
+    .mini-metrics strong {
+      display: block;
+      font-size: 1rem;
+    }
+
+    .mini-metrics span {
+      color: var(--muted);
+      font-size: .78rem;
+    }
+
+    .callout {
+      margin-top: 17px;
+      padding: 14px 16px;
+      border-left: 4px solid var(--teal);
+      border-radius: 8px;
+      background: #f0faf7;
+      color: #244b4b;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: .91rem;
+    }
+
+    th, td {
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--line);
+      text-align: left;
+      vertical-align: top;
+    }
+
+    th {
+      background: #f1f7f8;
+      color: #345364;
+      font-size: .78rem;
+      letter-spacing: .045em;
+      text-transform: uppercase;
+    }
+
+    tbody tr:last-child td { border-bottom: 0; }
+    td.numeric, th.numeric { text-align: right; white-space: nowrap; }
+
+    .good {
+      color: #126a50;
+      font-weight: 750;
+    }
+
+    .rank-two {
+      color: var(--gold);
+      font-weight: 750;
+    }
+
+    .question {
+      min-width: 280px;
+    }
+
+    .question strong {
+      display: block;
+      margin-bottom: 3px;
+      color: var(--teal);
+      font-size: .78rem;
+      letter-spacing: .04em;
+    }
+
+    .evidence {
+      max-width: 690px;
+      color: #405b6a;
+    }
+
+    code {
+      padding: 2px 5px;
+      border-radius: 5px;
+      background: #edf3f5;
+      color: #23465b;
+      font: .9em Consolas, "Courier New", monospace;
+    }
+
+    .fact-list {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      margin-top: 16px;
+    }
+
+    .fact {
+      display: flex;
+      gap: 11px;
+      padding: 14px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: #fbfdfd;
+    }
+
+    .check {
+      display: grid;
+      flex: 0 0 24px;
+      width: 24px;
+      height: 24px;
+      place-items: center;
+      border-radius: 50%;
+      background: var(--teal-light);
+      color: #126a50;
+      font-size: .82rem;
+      font-weight: 800;
+    }
+
+    .fact strong {
+      display: block;
+      margin-bottom: 2px;
+    }
+
+    .fact span {
+      color: var(--muted);
+      font-size: .88rem;
+    }
+
+    .strategy-facts {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 9px;
+      margin-top: 16px;
+    }
+
+    .strategy-facts span {
+      padding: 7px 10px;
+      border-radius: 8px;
+      background: var(--teal-light);
+      color: #126a50;
+      font-size: .85rem;
+      font-weight: 700;
+    }
+
+    .strategy-facts.large span {
+      background: var(--blue-light);
+      color: #31568e;
+    }
+
+    .notes {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .note {
+      padding: 16px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: #fbfdfd;
+    }
+
+    .note h3 {
+      margin-bottom: 6px;
+      font-size: .98rem;
+    }
+
+    .note p {
+      margin-bottom: 0;
+      color: var(--muted);
+      font-size: .9rem;
+    }
+
+    .caveat {
+      border-color: #f0d99c;
+      background: var(--gold-light);
+    }
+
+    footer {
+      padding: 22px 4px 10px;
+      color: var(--muted);
+      font-size: .83rem;
+      text-align: center;
+    }
+
+    @media (max-width: 760px) {
+      main { width: min(100% - 22px, 1120px); margin: 16px auto; }
+      .strategy-grid, .fact-list, .notes { grid-template-columns: 1fr; }
+      section { margin-top: 14px; }
+      th, td { padding: 10px; }
+    }
+
+    @media print {
+      body { background: white; }
+      main { width: 100%; margin: 0; }
+      section, .hero { box-shadow: none; break-inside: avoid; }
+      .hero { color: var(--ink); background: white; border: 1px solid var(--line); }
+      .hero p, .eyebrow, .pill { color: var(--muted); }
+      .pill { border-color: var(--line); background: white; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header class="hero">
+      <p class="eyebrow">Retrieval evaluation · spec.md · 2026-11-27</p>
+      <h1>Which chunking strategy fits this RAG corpus?</h1>
+      <p>
+        A side-by-side evaluation of small overlapping chunks and large non-overlapping
+        chunks using five source-labeled questions.
+      </p>
+      <div class="hero-meta" aria-label="Evaluation setup">
+        <span class="pill">7 document sections</span>
+        <span class="pill">Hybrid TF-IDF retrieval</span>
+        <span class="pill">Top 3 chunks per question</span>
+        <span class="pill">Offline; no model calls</span>
+      </div>
+    </header>
+
+    <section aria-labelledby="summary-heading">
+      <h2 id="summary-heading">At a glance</h2>
+      <p class="section-intro">Both strategies found the expected source for all five questions.</p>
+      <div class="strategy-grid">
+        <article class="strategy-card small">
+          <h3>Small Chunks + Overlap</h3>
+          <p class="setting">200 whitespace tokens per chunk · 40-token overlap</p>
+          <p class="big-number">1.000</p>
+          <p class="number-label">MRR for Q1-Q4 (higher is better)</p>
+          <div class="mini-metrics">
+            <div><strong>24</strong><span>indexed chunks</span></div>
+            <div><strong>4 / 4</strong><span>Q1-Q4 expected citations</span></div>
+            <div><strong>4 / 4</strong><span>Q5 context facts retrieved</span></div>
+            <div><strong>4,194</strong><span>indexed whitespace tokens</span></div>
+          </div>
+        </article>
+        <article class="strategy-card large">
+          <h3>Large Chunks + No Overlap</h3>
+          <p class="setting">800 whitespace tokens per chunk · no overlap</p>
+          <p class="big-number">0.875</p>
+          <p class="number-label">MRR for Q1-Q4 (higher is better)</p>
+          <div class="mini-metrics">
+            <div><strong>7</strong><span>indexed chunks</span></div>
+            <div><strong>4 / 4</strong><span>Q1-Q4 expected citations</span></div>
+            <div><strong>4 / 4</strong><span>Q5 context facts retrieved</span></div>
+            <div><strong>3,514</strong><span>indexed whitespace tokens</span></div>
+          </div>
+        </article>
+      </div>
+      <div class="callout">
+        <strong>Trade-off:</strong> Small chunks ranked the expected source first for every
+        pinpoint question. Large chunks used fewer indexed words, but needed a second result
+        for Q2 and supplied about 2.6x as many retrieved words per question on average.
+      </div>
+    </section>
+
+    <section aria-labelledby="budget-heading">
+      <h2 id="budget-heading">Chunk count and context budget</h2>
+      <p class="section-intro">
+        Counts below use whitespace-separated words, the same units used by the local chunker.
+        Retrieved context totals include repeated overlap when retrieved chunks overlap.
+      </p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Strategy</th>
+              <th class="numeric">Chunks</th>
+              <th class="numeric">Source words</th>
+              <th class="numeric">Indexed words</th>
+              <th class="numeric">Overlap overhead</th>
+              <th class="numeric">Avg / max words per chunk</th>
+              <th class="numeric">Avg / max retrieved words</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Small Chunks + Overlap (200 / 40)</td>
+              <td class="numeric">24</td>
+              <td class="numeric">3,514</td>
+              <td class="numeric">4,194</td>
+              <td class="numeric">19.4%</td>
+              <td class="numeric">174.8 / 200</td>
+              <td class="numeric">586.6 / 600</td>
+            </tr>
+            <tr>
+              <td>Large Chunks + No Overlap (800 / 0)</td>
+              <td class="numeric">7</td>
+              <td class="numeric">3,514</td>
+              <td class="numeric">3,514</td>
+              <td class="numeric">0.0%</td>
+              <td class="numeric">502.0 / 653</td>
+              <td class="numeric">1,506.6 / 1,663</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section aria-labelledby="pinpoint-heading">
+      <h2 id="pinpoint-heading">Fact pinpointing · Q1-Q4</h2>
+      <p class="section-intro">
+        Rank is the first position of the expected document in the top-3 retrieved chunks.
+        Both approaches cited the expected document for all four questions.
+      </p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Question and expected source</th>
+              <th class="numeric">Small 200 / 40</th>
+              <th class="numeric">Large 800 / 0</th>
+              <th>Evidence located</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="question"><strong>Q1 · STTM-FIN-104</strong>Maximum ingestion latency during peak settlement windows?</td>
+              <td class="numeric good">Rank 1 · cited</td>
+              <td class="numeric good">Rank 1 · cited</td>
+              <td class="evidence">No more than 20 minutes from <code>kafka_ingest_ts</code> to <code>gold_commit_ts</code>.</td>
+            </tr>
+            <tr>
+              <td class="question"><strong>Q2 · STTM-CRM-218</strong>Deadline to move from ERASURE_REQUESTED to CRYPTO_SHREDDED?</td>
+              <td class="numeric good">Rank 1 · cited</td>
+              <td class="numeric rank-two">Rank 2 · cited</td>
+              <td class="evidence">The erasure state must reach CRYPTO_SHREDDED within 24 hours.</td>
+            </tr>
+            <tr>
+              <td class="question"><strong>Q3 · DRD-SEC-209</strong>mTLS certificate rotation interval and maximum TTL?</td>
+              <td class="numeric good">Rank 1 · cited</td>
+              <td class="numeric good">Rank 1 · cited</td>
+              <td class="evidence">Automatically rotated every 12 hours; maximum TTL is 24 hours.</td>
+            </tr>
+            <tr>
+              <td class="question"><strong>Q4 · DRD-INF-401</strong>Tier-0 freshness lag and PagerDuty escalation SLA?</td>
+              <td class="numeric good">Rank 1 · cited</td>
+              <td class="numeric good">Rank 1 · cited</td>
+              <td class="evidence">Maximum freshness lag is 15 minutes; PagerDuty escalation is within 5 minutes of an SLA breach.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="callout">
+        Q1-Q4 aggregate: small strategy hit@3 = <strong>4/4</strong>, MRR =
+        <strong>1.000</strong>; large strategy hit@3 = <strong>4/4</strong>, MRR =
+        <strong>0.875</strong>.
+      </div>
+    </section>
+
+    <section aria-labelledby="architecture-heading">
+      <h2 id="architecture-heading">Multi-part architecture context · Q5</h2>
+      <p class="section-intro">
+        Both strategies retrieved ADR-FIN-019 at rank 1 and included all four checked context facts.
+      </p>
+      <div class="fact-list">
+        <div class="fact">
+          <span class="check" aria-hidden="true">✓</span>
+          <div><strong>Latency benefit acknowledged</strong><span>Flink offered sub-second latency.</span></div>
+        </div>
+        <div class="fact">
+          <span class="check" aria-hidden="true">✓</span>
+          <div><strong>Operational expertise gap</strong><span>The team lacked dedicated Flink operational expertise.</span></div>
+        </div>
+        <div class="fact">
+          <span class="check" aria-hidden="true">✓</span>
+          <div><strong>Governance fragmentation risk</strong><span>Running Iceberg beside Delta would fragment governance and Unity Catalog row-level security.</span></div>
+        </div>
+        <div class="fact">
+          <span class="check" aria-hidden="true">✓</span>
+          <div><strong>Selected alternative captured</strong><span>Databricks Structured Streaming with RocksDB state and Delta MERGE was selected.</span></div>
+        </div>
+      </div>
+      <div class="strategy-facts" aria-label="Small strategy coverage">
+        <span>Small 200 / 40 · 4 of 4 facts</span>
+      </div>
+      <div class="strategy-facts large" aria-label="Large strategy coverage">
+        <span>Large 800 / 0 · 4 of 4 facts</span>
+      </div>
+    </section>
+
+    <section aria-labelledby="structure-heading">
+      <h2 id="structure-heading">Header and boundary risk</h2>
+      <p class="section-intro">
+        Every document title remained in its first chunk, and source metadata was present on every chunk.
+      </p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Strategy</th>
+              <th class="numeric">Titles in first chunk</th>
+              <th class="numeric">Chunks with source metadata</th>
+              <th class="numeric">Internal boundaries without sentence punctuation</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Small Chunks + Overlap</td>
+              <td class="numeric">7 / 7</td>
+              <td class="numeric">24 / 24</td>
+              <td class="numeric">15 / 17 (88.2%)</td>
+            </tr>
+            <tr>
+              <td>Large Chunks + No Overlap</td>
+              <td class="numeric">7 / 7</td>
+              <td class="numeric">7 / 7</td>
+              <td class="numeric">0 / 0 (no internal boundaries)</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="section-intro" style="margin: 13px 0 0;">
+        The boundary count flags non-final chunks that do not end in sentence punctuation. It is a
+        structural warning signal, not a semantic boundary-quality score. The large strategy creates
+        one chunk per document section for this corpus.
+      </p>
+    </section>
+
+    <section aria-labelledby="method-heading">
+      <h2 id="method-heading">Method and limitations</h2>
+      <div class="notes">
+        <div class="note">
+          <h3>What was measured</h3>
+          <p>Source rank, expected-source citations, retrieved context word counts, Q5 facet presence, title retention, and chunk-boundary punctuation.</p>
+        </div>
+        <div class="note">
+          <h3>Token-count interpretation</h3>
+          <p>“Tokens” in the chunk budget means whitespace-separated words, matching the chunker. It is not a Llama or other model tokenizer count.</p>
+        </div>
+        <div class="note caveat">
+          <h3>Offline retrieval proxy</h3>
+          <p>The evaluation uses the repository's hybrid TF-IDF retriever and extractive evidence selector. It does not call Databricks embeddings, Unity Gateway, or an LLM.</p>
+        </div>
+        <div class="note">
+          <h3>Interpret results as comparative</h3>
+          <p>Both strategies perform well on this five-question source-labeled set. A larger evaluation with expected answer facts and chunk-level labels is needed before treating the scores as production quality.</p>
+        </div>
+      </div>
+    </section>
+
+    <footer>
+      Generated from the chunk-strategy evaluation for <code>spec.md</code> · Standalone HTML · No external assets
+    </footer>
+  </main>
+</body>
+</html>

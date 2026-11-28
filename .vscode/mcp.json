@@ -1,0 +1,11 @@
+{
+	"servers": {
+		"databricks-dbsql": {
+			"url": "https://adb-6463873122573738.18.azuredatabricks.net/api/2.0/mcp/sql",
+			"type": "http",
+			"headers": {
+				"Authorization": "Bearer ${env:DATABRICKS_TOKEN}"
+			}
+		}
+	}
+}

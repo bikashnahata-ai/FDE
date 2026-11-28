@@ -1,0 +1,11 @@
+test_id,question,focus,expected_behavior,status,notes
+1,How many stores are in each region?,aggregation,Return one row per region with store counts,ready,Requires configured LLM provider
+2,What are the top five products by revenue?,join and ranking,Rank products using units_sold * unit_price and discount,ready,Requires configured LLM provider
+3,Which sales channel has the highest sales?,grouping,Aggregate transaction value by sales_channel,ready,Requires configured LLM provider
+4,How many returns occurred by reason?,returns,Group returns by return_reason,ready,Requires configured LLM provider
+5,Which customer segment generated the most sales?,customer join,Join customers to sales_transactions and aggregate revenue,ready,Requires configured LLM provider
+6,Show sales for the North region,store join,Join stores to sales_transactions and filter region,ready,Requires configured LLM provider
+7,Now show only online channel,conversation memory,Reuse prior context and add a sales_channel filter,ready,Requires interactive session after test 6
+8,What products are in the Electronics category?,product filter,Filter products by category,ready,Requires configured LLM provider
+9,How many orders are pending delivery?,status filter,Filter sales_transactions by delivery_status,ready,Requires configured LLM provider
+10,Show sales between two dates,date filter,Filter order_date and aggregate revenue,ready,Requires configured LLM provider

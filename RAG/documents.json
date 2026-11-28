@@ -1,0 +1,30 @@
+[
+  {
+    "doc_id": "customer_sttm",
+    "title": "Customer Master STTM",
+    "doc_type": "STTM",
+    "sector": "Retail",
+    "content": "Mapping CUST-017 maps source field crm.customer_id to target field customer.customer_id. The transformation is a direct copy after trimming leading and trailing spaces. The target field is the primary business key for the customer master. Mapping CUST-018 maps crm.given_name to customer.first_name after title-case normalization. Mapping CUST-019 maps crm.family_name to customer.last_name after title-case normalization. Mapping CUST-023 maps crm.risk_segment to customer.risk_segment. The allowed risk segment values are LOW, MEDIUM, and HIGH; unknown values are sent to the data quality exception queue. Mapping CUST-031 maps crm.account_status to customer.account_status. Allowed account status values are ACTIVE, SUSPENDED, and CLOSED. Values are uppercased before loading, and any value outside that list is rejected. Mapping CUST-044 maps crm.created_timestamp to customer.created_at_utc. Timestamps are converted to UTC using the source timezone offset. The target customer table is owned by the Retail Data Platform team. Source system: CRM Cloud. Target schema: curated_retail. Target table: customer. The STTM version is 3.2 and was reviewed for the learning exercise on 2025-02-10. This synthetic mapping document is for demonstration only."
+  },
+  {
+    "doc_id": "customer_drd",
+    "title": "Customer Master DRD",
+    "doc_type": "DRD",
+    "sector": "Retail",
+    "content": "The customer master dataset is refreshed daily at 02:00 UTC. The ingestion job starts after the CRM Cloud extract is available and publishes the curated table when validation completes. The business owner is Retail Customer Operations and the technical owner is the Retail Data Platform team. The customer email field is customer.email_address. Email addresses are classified as confidential personal information and are masked in non-production environments. Access to unmasked email is limited to the approved customer support role. The customer master contains one record per customer identifier and supports service operations, customer reporting, and approved risk analysis. The service-level objective is publication by 03:30 UTC on each business day. Late or incomplete source extracts trigger an operational alert; the previous successful snapshot remains available until the new load passes validation. Dataset location: curated_retail.customer. Upstream source: CRM Cloud. Refresh mode: incremental upsert using customer.customer_id. The learning document does not define a record-retention period. This synthetic requirements document is for demonstration only."
+  },
+  {
+    "doc_id": "customer_quality",
+    "title": "Customer Data Quality Rules",
+    "doc_type": "QUALITY_RULES",
+    "sector": "Retail",
+    "content": "Rule DQ-CUST-01 requires customer.customer_id to be present and unique for every customer record. Rule DQ-CUST-02 checks that account_status is one of ACTIVE, SUSPENDED, or CLOSED. Rule DQ-CUST-03 checks that risk_segment is one of LOW, MEDIUM, or HIGH. Rule DQ-CUST-04 checks that created_at_utc parses as a valid UTC timestamp and is not later than the current processing time. Failed records are written to the customer data quality exception queue with the rule identifier and source row key. The daily quality summary reports total rows, rejected rows, duplicate identifiers, and null required fields. The data steward reviews exceptions each business day. The target for valid customer identifiers is 100 percent completeness. These rules apply to the Retail customer master only. This synthetic quality document is for demonstration only."
+  },
+  {
+    "doc_id": "payments_sttm",
+    "title": "Payment Event STTM",
+    "doc_type": "STTM",
+    "sector": "Payments",
+    "content": "Mapping PAY-101 maps source field gateway.payment_reference to target field payment.payment_reference. The payment reference is copied as text without trimming because spaces can be significant in a partner reference. Mapping PAY-102 maps gateway.settlement_amount to payment.settlement_amount after conversion to decimal with scale two. Mapping PAY-103 maps gateway.currency_code to payment.currency_code and validates the value against the ISO currency reference list. The target payment table is owned by the Payments Data Engineering team. Source system: Payment Gateway. Target schema: curated_payments. Target table: payment. This synthetic mapping document is for demonstration only."
+  }
+]
