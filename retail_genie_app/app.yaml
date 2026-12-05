@@ -1,0 +1,13 @@
+command: ["streamlit", "run", "app.py", "--server.port", "8000", "--server.address", "0.0.0.0"]
+
+env:
+  - name: CATALOG_NAME
+    value: "workspace"
+  - name: SCHEMA_NAME
+    value: "default"
+  - name: SQL_WAREHOUSE_ID
+    value: "6e720cb4cc81d4b0"
+  - name: GENIE_SPACE_ID
+    value: "01f1ea12a1b81370b14dfefb2ddd2fc1"
+  - name: MODEL_SERVING_ENDPOINT
+    value: "databricks-qwen35-122b-a10b"
